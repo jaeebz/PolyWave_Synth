@@ -22,6 +22,7 @@ public:
         bool active;
         float special;
         float speed;
+        float filterVal;
     };
 
     void updateSpiral(const std::array<LayerParams, 4>& layers);
@@ -82,6 +83,10 @@ private:
     float turbulenceLFO = 0.0f;
 
     juce::Random noiseGen;
+
+    std::array<juce::dsp::StateVariableTPTFilter<float>, 4> layerFilters;
+    std::array<juce::LinearSmoothedValue<float>, 4> smoothedWarps;
+    std::array<juce::LinearSmoothedValue<float>, 4> smoothedFilterVals;
 
     void updateLayer(std::array<Partial, 64>& layer, const LayerParams& params, int layerIdx);
 };

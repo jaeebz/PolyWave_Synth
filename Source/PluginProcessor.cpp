@@ -41,7 +41,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout PolyPulseAudioProcessor::cre
     
     params.push_back(std::make_unique<juce::AudioParameterChoice>("engine_mode", "Engine Mode", juce::StringArray{"GONG", "DRONE", "MIDI"}, 0));
     params.push_back(std::make_unique<juce::AudioParameterFloat>("master_vol", "MASTER VOL", 0.0f, 1.0f, 0.8f));
-    params.push_back(std::make_unique<juce::AudioParameterFloat>("master_filter", "FILTER", -1.0f, 1.0f, 0.0f));
+    
     params.push_back(std::make_unique<juce::AudioParameterBool>("bpm_sync", "BPM Sync", true));
     params.push_back(std::make_unique<juce::AudioParameterInt>("active_layer", "Active Layer", 0, 3, 0));
     params.push_back(std::make_unique<juce::AudioParameterBool>("showGeom", "Show Geometry", true));
@@ -73,6 +73,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout PolyPulseAudioProcessor::cre
         params.push_back(std::make_unique<juce::AudioParameterBool>(pref + "micro_mode", "Micro Mode", false));
         params.push_back(std::make_unique<juce::AudioParameterBool>(pref + "quantized_mode", "Quantized Mode", true));
         params.push_back(std::make_unique<juce::AudioParameterFloat>(pref + "output_level", "LEVEL", 0.0f, 1.0f, 0.75f));
+        params.push_back(std::make_unique<juce::AudioParameterFloat>(pref + "filter", "Filter", -1.0f, 1.0f, 0.0f));
 
         juce::StringArray sources{"lfo0", "lfo1", "lfo2", "lfo3", "env0", "env1", "rnd0", "rnd1"};
         juce::StringArray targets{"target_sides", "morph_duration", "orbital_velocity", "pulse_warp", "gravity", "midi_note", "pitch", "decay", "density", "output_level"};
@@ -147,25 +148,13 @@ void PolyPulseAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     // Master Params
     masterVolSmoothed.setTargetValue(*apvts.getRawParameterValue("master_vol"));
     
-    float filterVal = *apvts.getRawParameterValue("master_filter");
-    float masterWarp = *apvts.getRawParameterValue("layer0_pulse_warp");
-    float masterSpeed = *apvts.getRawParameterValue("layer0_orbital_velocity");
-    float wobble = (masterWarp > 0.5f) ? (std::sin(globalSampleCounter * 0.001f * masterSpeed) * (masterWarp - 0.5f) * 0.2f) : 0.0f;
-    filterVal = std::clamp(filterVal + wobble, -1.0f, 1.0f);
-
-    if (filterVal >= 0.0f) {
-        masterFilter.setType(juce::dsp::StateVariableTPTFilterType::lowpass);
-        masterFilter.setCutoffFrequency(juce::jmap(std::pow(filterVal, 0.3f), 0.0f, 1.0f, 20000.0f, 200.0f));
-    } else {
-        masterFilter.setType(juce::dsp::StateVariableTPTFilterType::highpass);
-        masterFilter.setCutoffFrequency(juce::jmap(1.0f - std::pow(std::abs(filterVal), 0.3f), 0.0f, 1.0f, 20.0f, 2000.0f));
-    }
+    
 
     std::array<VogelVoiceManager::LayerParams, 4> vogelLayerParams;
     std::array<float, 4> layerLevels;
     
     juce::StringArray modSources{"lfo0", "lfo1", "lfo2", "lfo3", "env0", "env1", "rnd0", "rnd1"};
-    juce::StringArray modTargets{"target_sides", "morph_duration", "orbital_velocity", "pulse_warp", "gravity", "midi_note", "pitch", "decay", "density", "output_level"};
+    juce::StringArray modTargets{"target_sides", "morph_duration", "orbital_velocity", "pulse_warp", "gravity", "midi_note", "pitch", "decay", "density", "output_level", "filter"};
 
     for (int i = 0; i < 4; ++i) {
         juce::String pref = "layer" + juce::String(i) + "_";
@@ -202,6 +191,9 @@ void PolyPulseAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         vogelLayerParams[i].special = std::clamp(morphVal, 10.0f, 5000.0f) / 5000.0f;
         vogelLayerParams[i].active = true;
         layerLevels[i] = std::clamp(smoothedLevels[i].getNextValue(), 0.0f, 1.0f);
+        float filterValMod = getModded("filter", apvts.getRawParameterValue(pref + "filter")->load(), 1.0f);
+        vogelLayerParams[i].filterVal = std::clamp(filterValMod, -1.0f, 1.0f);
+
 
         float div = vogelLayerParams[i].divergence;
         if (i == 1) div *= -1.0f;
@@ -242,7 +234,7 @@ void PolyPulseAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     // Apply Master FX
     juce::dsp::AudioBlock<float> block(buffer);
     juce::dsp::ProcessContextReplacing<float> context(block);
-    masterFilter.process(context);
+    
     
     float mVol = masterVolSmoothed.getNextValue();
     auto* left = buffer.getWritePointer(0);

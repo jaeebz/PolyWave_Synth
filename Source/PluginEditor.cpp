@@ -177,7 +177,7 @@ PolyPulseAudioProcessorEditor::PolyPulseAudioProcessorEditor(PolyPulseAudioProce
     }
     
     masterVolAttach = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, "master_vol", masterVolSlider.getSlider());
-    masterFilterAttach = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, "master_filter", masterFilterSlider.getSlider());
+    
     startTimerHz(60);
 }
 
@@ -259,6 +259,7 @@ void PolyPulseAudioProcessorEditor::updateLayerFocus() {
     warpAttach = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, pPrefix + "pulse_warp", warpSlider.getSlider());
     gravityAttach = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, pPrefix + "gravity", gravitySlider.getSlider());
     noteAttach = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, pPrefix + "midi_note", noteSlider.getSlider());
+    masterFilterAttach = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, pPrefix + "filter", masterFilterSlider.getSlider());
     pitchAttach = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, pPrefix + "pitch", pitchSlider.getSlider());
     decayAttach = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, pPrefix + "decay", decaySlider.getSlider());
     densityAttach = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, pPrefix + "density", densitySlider.getSlider());
