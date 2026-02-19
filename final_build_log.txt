@@ -1,0 +1,83 @@
+[  1%] Building CXX object CMakeFiles/PolyPulse.dir/Source/Core/GeometricQuantizer.cpp.o
+[  3%] Building CXX object CMakeFiles/PolyPulse.dir/Source/Core/LFO.cpp.o
+[  4%] Building CXX object CMakeFiles/PolyPulse.dir/Source/Core/MasterClock.cpp.o
+[  6%] Building CXX object CMakeFiles/PolyPulse.dir/Source/Core/VogelEngine.cpp.o
+In file included from /Users/jaeebzzeen/Developer/PolyPulse-0/Source/Core/VogelEngine.cpp:9:
+/Users/jaeebzzeen/Developer/PolyPulse-0/Source/Core/VogelEngine.h:32:11: warning: private field 'transitionProgress' is not used [-Wunused-private-field]
+   32 |     float transitionProgress = 0.0f;
+      |           ^
+/Users/jaeebzzeen/Developer/PolyPulse-0/Source/Core/VogelEngine.h:33:10: warning: private field 'isTransitioning' is not used [-Wunused-private-field]
+   33 |     bool isTransitioning = false;
+      |          ^
+2 warnings generated.
+In file included from /Users/jaeebzzeen/Developer/PolyPulse-0/Source/Core/VogelEngine.cpp:9:
+/Users/jaeebzzeen/Developer/PolyPulse-0/Source/Core/VogelEngine.h:32:11: warning: private field 'transitionProgress' is not used [-Wunused-private-field]
+   32 |     float transitionProgress = 0.0f;
+      |           ^
+/Users/jaeebzzeen/Developer/PolyPulse-0/Source/Core/VogelEngine.h:33:10: warning: private field 'isTransitioning' is not used [-Wunused-private-field]
+   33 |     bool isTransitioning = false;
+      |          ^
+2 warnings generated.
+[  7%] Building CXX object CMakeFiles/PolyPulse.dir/Source/PluginEditor.cpp.o
+/Users/jaeebzzeen/Developer/PolyPulse-0/Source/PluginEditor.cpp:357:127: warning: 'getCurrentPosition' is deprecated: Use getPosition instead. Not all hosts are able to provide all time position information; getPosition differentiates clearly between set and unset fields. [-Wdeprecated-declarations]
+  357 |     double bpm = 120.0; if (auto* ph = audioProcessor.getPlayHead()) { juce::AudioPlayHead::CurrentPositionInfo info; if (ph->getCurrentPosition(info)) bpm = info.bpm; }
+      |                                                                                                                               ^
+/Users/jaeebzzeen/Developer/PolyPulse-0/build/_deps/juce-src/modules/juce_audio_basics/audio_play_head/juce_AudioPlayHead.h:474:7: note: 'getCurrentPosition' has been explicitly marked deprecated here
+  474 |     [[deprecated ("Use getPosition instead. Not all hosts are able to provide all time position information; getPosition differentiates clearly between set and unset fields.")]]
+      |       ^
+1 warning generated.
+/Users/jaeebzzeen/Developer/PolyPulse-0/Source/PluginEditor.cpp:357:127: warning: 'getCurrentPosition' is deprecated: Use getPosition instead. Not all hosts are able to provide all time position information; getPosition differentiates clearly between set and unset fields. [-Wdeprecated-declarations]
+  357 |     double bpm = 120.0; if (auto* ph = audioProcessor.getPlayHead()) { juce::AudioPlayHead::CurrentPositionInfo info; if (ph->getCurrentPosition(info)) bpm = info.bpm; }
+      |                                                                                                                               ^
+/Users/jaeebzzeen/Developer/PolyPulse-0/build/_deps/juce-src/modules/juce_audio_basics/audio_play_head/juce_AudioPlayHead.h:474:7: note: 'getCurrentPosition' has been explicitly marked deprecated here
+  474 |     [[deprecated ("Use getPosition instead. Not all hosts are able to provide all time position information; getPosition differentiates clearly between set and unset fields.")]]
+      |       ^
+1 warning generated.
+[  9%] Building CXX object CMakeFiles/PolyPulse.dir/Source/PluginProcessor.cpp.o
+/Users/jaeebzzeen/Developer/PolyPulse-0/Source/PluginProcessor.cpp:120:23: warning: 'getCurrentPosition' is deprecated: Use getPosition instead. Not all hosts are able to provide all time position information; getPosition differentiates clearly between set and unset fields. [-Wdeprecated-declarations]
+  120 |         if (playHead->getCurrentPosition(info)) {
+      |                       ^
+/Users/jaeebzzeen/Developer/PolyPulse-0/build/_deps/juce-src/modules/juce_audio_basics/audio_play_head/juce_AudioPlayHead.h:474:7: note: 'getCurrentPosition' has been explicitly marked deprecated here
+  474 |     [[deprecated ("Use getPosition instead. Not all hosts are able to provide all time position information; getPosition differentiates clearly between set and unset fields.")]]
+      |       ^
+1 warning generated.
+/Users/jaeebzzeen/Developer/PolyPulse-0/Source/PluginProcessor.cpp:120:23: warning: 'getCurrentPosition' is deprecated: Use getPosition instead. Not all hosts are able to provide all time position information; getPosition differentiates clearly between set and unset fields. [-Wdeprecated-declarations]
+  120 |         if (playHead->getCurrentPosition(info)) {
+      |                       ^
+/Users/jaeebzzeen/Developer/PolyPulse-0/build/_deps/juce-src/modules/juce_audio_basics/audio_play_head/juce_AudioPlayHead.h:474:7: note: 'getCurrentPosition' has been explicitly marked deprecated here
+  474 |     [[deprecated ("Use getPosition instead. Not all hosts are able to provide all time position information; getPosition differentiates clearly between set and unset fields.")]]
+      |       ^
+1 warning generated.
+[ 10%] Building CXX object CMakeFiles/PolyPulse.dir/Source/UI/ModGraphComponent.cpp.o
+In file included from /Users/jaeebzzeen/Developer/PolyPulse-0/Source/UI/ModGraphComponent.cpp:9:
+/Users/jaeebzzeen/Developer/PolyPulse-0/Source/UI/ModGraphComponent.h:58:9: warning: private field 'selectedPoint' is not used [-Wunused-private-field]
+   58 |     int selectedPoint = -1;
+      |         ^
+1 warning generated.
+In file included from /Users/jaeebzzeen/Developer/PolyPulse-0/Source/UI/ModGraphComponent.cpp:9:
+/Users/jaeebzzeen/Developer/PolyPulse-0/Source/UI/ModGraphComponent.h:58:9: warning: private field 'selectedPoint' is not used [-Wunused-private-field]
+   58 |     int selectedPoint = -1;
+      |         ^
+1 warning generated.
+[ 12%] Building CXX object CMakeFiles/PolyPulse.dir/Source/UI/ModSourcePuck.cpp.o
+[ 13%] Building CXX object CMakeFiles/PolyPulse.dir/Source/UI/ModulationSlider.cpp.o
+[ 15%] Building CXX object CMakeFiles/PolyPulse.dir/Source/UI/VogelVisualizer.cpp.o
+[ 16%] Building CXX object CMakeFiles/PolyPulse.dir/SharedModules/Geometric_Modulator.cpp.o
+[ 18%] Building CXX object CMakeFiles/PolyPulse.dir/SharedModules/Probability_Engine.cpp.o
+[ 20%] Building CXX object CMakeFiles/PolyPulse.dir/SharedModules/Universal_Clock.cpp.o
+[ 21%] Building CXX object CMakeFiles/PolyPulse.dir/_deps/juce-src/modules/juce_audio_processors/juce_audio_processors.mm.o
+[ 23%] Building CXX object CMakeFiles/PolyPulse.dir/_deps/juce-src/modules/juce_gui_extra/juce_gui_extra.mm.o
+[ 24%] Building CXX object CMakeFiles/PolyPulse.dir/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics_2.cpp.o
+[ 26%] Building CXX object CMakeFiles/PolyPulse.dir/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics_3.cpp.o
+[ 27%] Building CXX object CMakeFiles/PolyPulse.dir/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics_4.cpp.o
+[ 29%] Building CXX object CMakeFiles/PolyPulse.dir/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics_5.cpp.o
+[ 30%] Building CXX object CMakeFiles/PolyPulse.dir/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.mm.o
+[ 32%] Building CXX object CMakeFiles/PolyPulse.dir/_deps/juce-src/modules/juce_graphics/juce_graphics_Harfbuzz.cpp.o
+[ 33%] Building C object CMakeFiles/PolyPulse.dir/_deps/juce-src/modules/juce_graphics/juce_graphics_Sheenbidi.c.o
+[ 35%] Building CXX object CMakeFiles/PolyPulse.dir/_deps/juce-src/modules/juce_graphics/juce_graphics.mm.o
+[ 36%] Building CXX object CMakeFiles/PolyPulse.dir/_deps/juce-src/modules/juce_events/juce_events.mm.o
+[ 38%] Building CXX object CMakeFiles/PolyPulse.dir/_deps/juce-src/modules/juce_core/juce_core_CompilationTime.cpp.o
+[ 40%] Building CXX object CMakeFiles/PolyPulse.dir/_deps/juce-src/modules/juce_core/juce_core.mm.o
+make[2]: *** [CMakeFiles/PolyPulse.dir/_deps/juce-src/modules/juce_core/juce_core.mm.o] Terminated: 15
+make[1]: *** [CMakeFiles/PolyPulse.dir/all] Terminated: 15
+make: *** [all] Terminated: 15

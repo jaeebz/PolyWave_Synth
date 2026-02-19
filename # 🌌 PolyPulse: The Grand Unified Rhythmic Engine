@@ -1,0 +1,36 @@
+# 🌌 PolyPulse: The Grand Unified Rhythmic Engine
+
+## 0. The Vision
+PolyPulse is a paradigm-shifting VST/Application that unifies the research of PulseWarp, Polyverse, Rhythm Lab, and Beat Freak. It utilizes Vogel’s Phyllotaxis Model as a 2D/3D coordinate system to map complex metric modulation, polyrhythms, and stochastic beat generation.
+
+## 1. Core Mathematical Framework
+The engine operates on a polar coordinate system defined by Vogel's Model:
+$$r(n) = \text{scale} \cdot \sqrt{n}$$
+$$\theta(n) = n \cdot \phi \text{ (where } \phi \approx 137.508^\circ)$$
+
+## 2. Integrated DNA
+- **PulseWarp:** Continuous time-domain warping and radial density scaling.
+- **Polyverse:** Geometric multi-signature synchronization (Polygon-based subdivisions).
+- **Rhythm Lab:** Stochastic "Gravity Well" algorithms for organic swing.
+- **Beat Freak:** Transient aggression and frequency-mapped heatmap visualization.
+
+## 3. GAA (Generative AI Architecture) Protocol
+This project utilizes the GAA system for development:
+- **/Dream:** High-level conceptualization and visual mockups (Complete).
+- **/Draft:** Implementation of the Vogel Engine and MIDI/DSP bridges (Current Phase).
+- **/Refine:** UI polish, shader optimization, and beta testing.
+
+## 4. Technical Architecture
+- **Framework:** JUCE 8 (C++)
+- **Build System:** CMake
+- **Graphics:** OpenGL/Webview2 (for GLSL Shader support)
+- **Audio Engine:** Multi-threaded DSP with lock-free ring buffers for sample-accurate modulation.
+
+## 5. Feature List
+~(please insert detailed feature list here)
+
+## 6. Signal Pathways
+~TBC
+
+## 7. UI / UX
+~Please draw design specs from concept discussions and list here 

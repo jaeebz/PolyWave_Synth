@@ -1,0 +1,23 @@
+# CMake
+build/
+cmake-build-*/
+CMakeCache.txt
+CMakeFiles/
+*.cmake
+!CMakeLists.txt
+
+# IDEs
+.idea/
+.vscode/
+*.xcodeproj/
+*.xcworkspace/
+.DS_Store
+
+# JUCE
+JuceLibraryCode/
+*.jucer
+*~
+
+# OS
+.DS_Store
+Thumbs.db
