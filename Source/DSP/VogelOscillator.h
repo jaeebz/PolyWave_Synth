@@ -26,7 +26,7 @@ public:
     void prepare(double sampleRate)
     {
         this->sampleRate = sampleRate;
-        warpSmoothed.reset(sampleRate, 0.05); // 50ms smoothing time
+        warpSmoothed.reset(sampleRate, 0.1); // 50ms smoothing time
     }
 
     /**

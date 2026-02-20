@@ -4,13 +4,14 @@
 #include <array>
 #include <vector>
 #include <cmath>
+#include <atomic>
 
 class VogelVoiceManager {
 public:
     VogelVoiceManager();
     ~VogelVoiceManager() = default;
 
-    void prepare(double sampleRate);
+    void prepare(double sampleRate, int samplesPerBlock);
     
     struct LayerParams {
         float divergence;
@@ -34,8 +35,9 @@ public:
     void setGongMode(bool shouldGong);
     void bow(float velocity);
     
-    float getBurstOffset() const { return burstOffset; }
-    float getLayerPAmplitude(int index) const { return (index >= 0 && index < 64) ? partialsP[index].currentAmplitude : 0.0f; }
+    float getBurstOffset() const { return burstOffset.load(); }
+    float getLayerPAmplitude(int index) const { return (index >= 0 && index < 64) ? partialsP[index].currentAmplitude.load() : 0.0f; }
+    float getEnvelope() const { return envelope.load(); }
 
 private:
     struct Partial {
@@ -48,7 +50,7 @@ private:
         
         std::vector<float> delayBuffer;
         int delayPos = 0;
-        float currentAmplitude = 0.0f;
+        std::atomic<float> currentAmplitude { 0.0f };
         float initialFrequency = 0.0f;
         
         juce::dsp::IIR::Filter<float> filter;
@@ -63,7 +65,7 @@ private:
     double currentSampleRate = 44100.0;
     float currentBaseFrequency = 440.0f;
     
-    float envelope = 0.0f;
+    std::atomic<float> envelope { 0.0f };
     float decayRate = 0.0f;
     bool isNoteActive = false;
     bool isDroneMode = false;
@@ -71,10 +73,9 @@ private:
     float bowLevel = 0.0f;
     float masterSpeed = 1.0f;
     float masterDecay = 0.5f;
-    std::array<float, 4> perLayerWarp;
     std::array<float, 4> layerDensities;
     
-    float burstOffset = 0.0f;
+    std::atomic<float> burstOffset { 0.0f };
     float radialVelocity = 0.0f;
     float pluckPitchEnv = 0.0f; 
     float grainExtension = 1.0f;
@@ -85,6 +86,7 @@ private:
     juce::Random noiseGen;
 
     std::array<juce::dsp::StateVariableTPTFilter<float>, 4> layerFilters;
+    std::array<juce::AudioBuffer<float>, 4> layerBuffers;
     std::array<juce::LinearSmoothedValue<float>, 4> smoothedWarps;
     std::array<juce::LinearSmoothedValue<float>, 4> smoothedFilterVals;
 

@@ -56,11 +56,13 @@ public:
     VogelVoiceManager& getVogelVoiceManager() { return vogelVoiceManager; }
 
 private:
-    std::array<SpiralLayer, 4> layers;
+    juce::StringArray modSources; 
+    juce::StringArray modTargets; 
+    std::array<juce::String, 4> layerPrefixes;    std::array<SpiralLayer, 4> layers;
     std::array<LFO, 4> lfos; 
     MasterClock masterClock;
     VogelVoiceManager vogelVoiceManager;
-    long long globalSampleCounter = 0;
+    std::atomic<long long> globalSampleCounter { 0 };
 
     struct PendingNote {
         int noteNumber;
@@ -74,8 +76,8 @@ private:
     std::array<juce::LinearSmoothedValue<float>, 4> smoothedLevels;
     juce::LinearSmoothedValue<float> masterVolSmoothed;
     juce::dsp::StateVariableTPTFilter<float> masterFilter;
-    struct VogelTrigger { float pitch; float velocity; bool pending; };
-    VogelTrigger manualTrigger { 0.0f, 0.0f, false };
+    struct VogelTrigger { std::atomic<float> pitch { 0.0f }; std::atomic<float> velocity { 0.0f }; std::atomic<bool> pending { false }; };
+    VogelTrigger manualTrigger;
     
     std::atomic<float> bowVelocity { 0.0f };
     juce::AudioProcessorValueTreeState apvts;

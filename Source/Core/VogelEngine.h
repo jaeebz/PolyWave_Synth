@@ -1,11 +1,3 @@
-/*
-  ==============================================================================
-    PolyPulse Project
-    File: VogelEngine.h
-    Tag: #CORE
-  ==============================================================================
-*/
-
 #pragma once
 
 #include <vector>
@@ -23,16 +15,6 @@ struct VogelNode {
     long long lastTriggerTime = 0; 
 };
 
-class PhaseLockedModulator {
-public:
-    PhaseLockedModulator();
-    ~PhaseLockedModulator();
-    void processTransition(std::array<VogelNode, 512>& nodes, float targetGeometry);
-private:
-    float transitionProgress = 0.0f;
-    bool isTransitioning = false;
-};
-
 class VogelEngine {
 public:
     VogelEngine();
@@ -46,19 +28,18 @@ public:
     void setDivergence(float divergence);
     void setGravity(float gravity);
     
-    const std::array<VogelNode, 512>& getNodes() const;
-    std::array<VogelNode, 512>& getNodesMutable();
+    // Thread-safe access for UI
+    const std::array<VogelNode, 512>& getNodes() const {
+        return nodes[activeBuffer.load()];
+    }
 
 private:
     static constexpr int maxNodes = 512;
-    static constexpr double goldenAngle = 2.39996322972865332; 
-
-    std::array<VogelNode, 512> nodes;
+    std::array<VogelNode, 512> nodes[2];
+    std::atomic<int> activeBuffer { 0 };
+    
     std::atomic<float> currentScale { 1.0f };
     std::atomic<float> orbitalVelocity { 1.0f };
     std::atomic<float> currentDivergence { 2.39996323f };
     std::atomic<float> currentGravity { 1.0f };
-
-    PhaseLockedModulator plm;
-    void updateNode(int index, double currentPhase);
 };

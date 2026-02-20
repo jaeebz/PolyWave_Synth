@@ -64,7 +64,7 @@ private:
     bool showGeometryOverlay = false;
     bool showGhostGrid = false;
     std::atomic<float> geometryBrightness { 0.5f };
-public:
+    std::atomic<bool> isReady { false };public:
     std::function<void(float, float)> onNoteTriggered;
 
     void createShaders();

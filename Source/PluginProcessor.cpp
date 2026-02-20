@@ -21,6 +21,10 @@ PolyPulseAudioProcessor::PolyPulseAudioProcessor()
     layers[2].name = "Pericarp";  layers[2].layerColor = juce::Colour::fromFloatRGBA(0.313f, 0.784f, 0.470f, 1.0f);
     layers[3].name = "Friction";  layers[3].layerColor = juce::Colours::white;
     activeNotes.reserve(1024);
+
+    modSources = { "lfo0", "lfo1", "lfo2", "lfo3", "env0", "env1", "rnd0", "rnd1" };
+    modTargets = { "target_sides", "morph_duration", "orbital_velocity", "pulse_warp", "gravity", "midi_note", "pitch", "decay", "density", "output_level", "filter" };
+    for (int i = 0; i < 4; ++i) layerPrefixes[i] = "layer" + juce::String(i) + "_";
 }
 
 PolyPulseAudioProcessor::~PolyPulseAudioProcessor() {}
@@ -35,7 +39,6 @@ int PolyPulseAudioProcessor::getCurrentProgram() { return 0; }
 void PolyPulseAudioProcessor::setCurrentProgram (int index) { (void)index; }
 const juce::String PolyPulseAudioProcessor::getProgramName (int index) { (void)index; return {}; }
 void PolyPulseAudioProcessor::changeProgramName (int index, const juce::String& newName) { (void)index; (void)newName; }
-
 juce::AudioProcessorValueTreeState::ParameterLayout PolyPulseAudioProcessor::createParameterLayout() {
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> params;
     
@@ -76,7 +79,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout PolyPulseAudioProcessor::cre
         params.push_back(std::make_unique<juce::AudioParameterFloat>(pref + "filter", "Filter", -1.0f, 1.0f, 0.0f));
 
         juce::StringArray sources{"lfo0", "lfo1", "lfo2", "lfo3", "env0", "env1", "rnd0", "rnd1"};
-        juce::StringArray targets{"target_sides", "morph_duration", "orbital_velocity", "pulse_warp", "gravity", "midi_note", "pitch", "decay", "density", "output_level"};
+        juce::StringArray targets{"target_sides", "morph_duration", "orbital_velocity", "pulse_warp", "gravity", "midi_note", "pitch", "decay", "density", "output_level", "filter"};
         for (const auto& s : sources) {
             for (const auto& t : targets) {
                 juce::String pid = pref + "mod_" + s + "_to_" + t;
@@ -87,24 +90,23 @@ juce::AudioProcessorValueTreeState::ParameterLayout PolyPulseAudioProcessor::cre
 
     return { params.begin(), params.end() };
 }
-
 void PolyPulseAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock) {
     masterClock.setSampleRate(sampleRate);
     for (int i = 0; i < 4; ++i) {
         layers[i].prepare(sampleRate);
         lfos[i].setSampleRate(sampleRate);
-        smoothedSides[i].reset(sampleRate, 0.05);
-        smoothedGravity[i].reset(sampleRate, 0.02);
-        smoothedLevels[i].reset(sampleRate, 0.005);
+        smoothedSides[i].reset(sampleRate, 0.1);
+        smoothedGravity[i].reset(sampleRate, 0.1);
+        smoothedLevels[i].reset(sampleRate, 0.1);
     }
-    vogelVoiceManager.prepare(sampleRate);
-    masterVolSmoothed.reset(sampleRate, 0.05);
+    vogelVoiceManager.prepare(sampleRate, samplesPerBlock);
+    masterVolSmoothed.reset(sampleRate, 0.1);
     juce::dsp::ProcessSpec spec;
     spec.sampleRate = sampleRate;
     spec.maximumBlockSize = samplesPerBlock;
     spec.numChannels = 2;
     masterFilter.prepare(spec);
-    globalSampleCounter = 0;
+    globalSampleCounter.store(0);
 }
 
 void PolyPulseAudioProcessor::releaseResources() {}
@@ -113,15 +115,11 @@ bool PolyPulseAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts
     return (layouts.getMainOutputChannelSet() == juce::AudioChannelSet::mono() || 
             layouts.getMainOutputChannelSet() == juce::AudioChannelSet::stereo());
 }
-
 void PolyPulseAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages) {
     juce::ScopedNoDenormals noDenormals;
     buffer.clear();
 
-    
-    
     int numSamples = buffer.getNumSamples();
-    (void)getSampleRate();
     double bpm = 120.0;
     bool sync = *apvts.getRawParameterValue("bpm_sync") > 0.5f;
 
@@ -144,27 +142,18 @@ void PolyPulseAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     modValues[4] = 0.5f; modValues[5] = 0.5f; modValues[6] = 0.5f; modValues[7] = 0.5f;
 
     int mode = (int)*apvts.getRawParameterValue("engine_mode");
-    
-    // Master Params
     masterVolSmoothed.setTargetValue(*apvts.getRawParameterValue("master_vol"));
-    
-    
 
     std::array<VogelVoiceManager::LayerParams, 4> vogelLayerParams;
     std::array<float, 4> layerLevels;
-    
-    juce::StringArray modSources{"lfo0", "lfo1", "lfo2", "lfo3", "env0", "env1", "rnd0", "rnd1"};
-    juce::StringArray modTargets{"target_sides", "morph_duration", "orbital_velocity", "pulse_warp", "gravity", "midi_note", "pitch", "decay", "density", "output_level", "filter"};
 
     for (int i = 0; i < 4; ++i) {
-        juce::String pref = "layer" + juce::String(i) + "_";
-        
-        // Full Modulation Matrix Application
+        const auto& pref = layerPrefixes[i];
         auto getModded = [&](const juce::String& target, float baseVal, float range) {
             float totalMod = 0.0f;
             for (int s = 0; s < 8; ++s) {
-                float depth = apvts.getRawParameterValue(pref + "mod_" + modSources[s] + "_to_" + target)->load();
-                totalMod += modValues[s] * depth;
+                auto* p = apvts.getRawParameterValue(pref + "mod_" + modSources[s] + "_to_" + target);
+                totalMod += modValues[s] * (p ? p->load() : 0.0f);
             }
             return baseVal + totalMod * range;
         };
@@ -194,31 +183,24 @@ void PolyPulseAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         float filterValMod = getModded("filter", apvts.getRawParameterValue(pref + "filter")->load(), 1.0f);
         vogelLayerParams[i].filterVal = std::clamp(filterValMod, -1.0f, 1.0f);
 
-
         float div = vogelLayerParams[i].divergence;
         if (i == 1) div *= -1.0f;
         layers[i].engine.setDivergence(div);
         layers[i].engine.setGravity(vogelLayerParams[i].gravity);
-        
-        float warpEffect = std::clamp(warpVal, 0.1f, 4.0f);
-        layers[i].engine.process(std::pow(masterClock.getCurrentPhase(), (double)warpEffect));
+        layers[i].engine.setScale(1.0f + vogelVoiceManager.getEnvelope() * 0.5f);        
+        layers[i].engine.process(std::pow(masterClock.getCurrentPhase(), (double)vogelLayerParams[i].pulseWarp));
     }
 
-    
-    // Update visualizer stream data
     activePartials.store(*apvts.getRawParameterValue("layer0_density") / 512.0f * 64.0f);
-    if (manualTrigger.pending) currentNote.store(36 + (int)(manualTrigger.pitch * 60.0f));
+    if (manualTrigger.pending.load()) currentNote.store(36 + (int)(manualTrigger.pitch.load() * 60.0f));
 
-    // Manual Triggering
-    if (manualTrigger.pending) {
-        // Map normalized manualTrigger.pitch to scaling freq
-        float freq = 60.0f + (1.0f - manualTrigger.pitch) * 1940.0f;
-        vogelLayerParams[0].scaling = freq; // Kernel follows click
-        vogelVoiceManager.noteOn((int)apvts.getRawParameterValue("layer0_midi_note")->load(), vogelLayerParams[0].decay, manualTrigger.velocity);
-        manualTrigger.pending = false;
+    if (manualTrigger.pending.load()) {
+        float freq = 60.0f + (1.0f - manualTrigger.pitch.load()) * 1940.0f;
+        vogelLayerParams[0].scaling = freq; 
+        vogelVoiceManager.noteOn((int)apvts.getRawParameterValue("layer0_midi_note")->load(), vogelLayerParams[0].decay, manualTrigger.velocity.load());
+        manualTrigger.pending.store(false);
     }
 
-    // MIDI Triggering
     for (const auto metadata : midiMessages) {
         auto msg = metadata.getMessage();
         if (msg.isNoteOn()) vogelVoiceManager.noteOn(msg.getNoteNumber(), vogelLayerParams[0].decay, msg.getFloatVelocity());
@@ -231,16 +213,11 @@ void PolyPulseAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     vogelVoiceManager.updateSpiral(vogelLayerParams);
     vogelVoiceManager.process(buffer, layerLevels);
 
-    // Apply Master FX
-    juce::dsp::AudioBlock<float> block(buffer);
-    juce::dsp::ProcessContextReplacing<float> context(block);
-    
-    
     float mVol = masterVolSmoothed.getNextValue();
     auto* left = buffer.getWritePointer(0);
     auto* right = buffer.getWritePointer(1);
     for (int i = 0; i < numSamples; ++i) {
-        left[i] = std::tanh(left[i] * mVol * 1.5f); // Master Limiter + slight gain push
+        left[i] = std::tanh(left[i] * mVol * 1.5f);
         right[i] = std::tanh(right[i] * mVol * 1.5f);
     }
 
@@ -249,9 +226,8 @@ void PolyPulseAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         for (int l = 0; l < 4; ++l) lfos[l].advance();
     }
 
-    globalSampleCounter += (long long)numSamples;
+    globalSampleCounter.store(globalSampleCounter.load() + numSamples);
 }
-
 bool PolyPulseAudioProcessor::hasEditor() const { return true; }
 juce::AudioProcessorEditor* PolyPulseAudioProcessor::createEditor() { return new PolyPulseAudioProcessorEditor (*this); }
 
@@ -271,7 +247,7 @@ void PolyPulseAudioProcessor::setStateInformation (const void* data, int sizeInB
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new PolyPulseAudioProcessor(); }
 
 void PolyPulseAudioProcessor::triggerVogelNote(float pitch, float velocity) {
-    manualTrigger = { pitch, velocity, true };
+    manualTrigger.pitch.store(pitch); manualTrigger.velocity.store(velocity); manualTrigger.pending.store(true);
 }
 
 void PolyPulseAudioProcessor::setBowVelocity(float velocity) {
