@@ -35,13 +35,15 @@ void VogelEngine::calculateSpiral(double currentPhase) {
 
     for (int n = 0; n < maxNodes; ++n) {
         double n_dbl = (double)n;
+        // Phyllotaxis formula with gravity warp
+        // r = scale * (n+1)^(0.5 * gravity)
         double r = (double)scale * std::pow(n_dbl + 1.0, 0.5 * (double)gravity);
         double theta = (n_dbl * (double)divergence) + rotationOffset;
 
         targetNodes[n].r = (float)r;
         targetNodes[n].theta = (float)theta;
-        targetNodes[n].x = targetNodes[n].r * (float)std::cos(targetNodes[n].theta);
-        targetNodes[n].y = targetNodes[n].r * (float)std::sin(targetNodes[n].theta);
+        targetNodes[n].x = (float)(r * std::cos(theta));
+        targetNodes[n].y = (float)(r * std::sin(theta));
         targetNodes[n].active = true;
     }
     

@@ -21,16 +21,17 @@ VogelVisualizer::VogelVisualizer(PolyPulseAudioProcessor& p) : processor(p) {
 
 VogelVisualizer::~VogelVisualizer() { shutdownOpenGL(); }
 
-void VogelVisualizer::initialise() { 
-    if (isReady.load()) return; 
-    createShaders(); 
-    vertices.assign(2048, Vertex()); 
-    isReady.store(true); 
+void VogelVisualizer::initialise() {
+    if (isReady.load()) return;
+    if (createShaders()) {
+        vertices.assign(2048, Vertex());
+        isReady.store(true);
+    }
 }
 
-void VogelVisualizer::shutdown() { 
-    isReady.store(false); 
-    shader.reset(); 
+void VogelVisualizer::shutdown() {
+    isReady.store(false);
+    shader.reset();
 }
 
 void VogelVisualizer::setZoomMode(bool isMicro) { (void)isMicro; }
@@ -69,10 +70,7 @@ void VogelVisualizer::updateVertices() {
     if (!isReady.load()) return;
     auto& apvts = processor.getAPVTS();
     auto& voice = processor.getVogelVoiceManager();
-    float sr = (float)processor.getSampleRate();
-    if (sr <= 0.0f) sr = 44100.0f;
     float env = voice.getEnvelope();
-    float time = (float)processor.getGlobalSampleCounter() / sr;
     float aspect = (float)getHeight() / (float)getWidth();
     if (aspect <= 0.0f) aspect = 1.0f;
     juce::Random rnd;
@@ -88,15 +86,12 @@ void VogelVisualizer::updateVertices() {
         float level = getVal(pref + "output_level");
         float warp = getVal(pref + "pulse_warp");
         float morph = getVal(pref + "morph_duration") / 5000.0f;
-        float speed = getVal(pref + "orbital_velocity");
 
-        float rotDir = (l == 1) ? -1.0f : 1.0f;
-        float rotOffset = time * speed * rotDir * 0.5f;
+        const auto& nodes_arr = processor.getLayers()[l].engine.getNodes();
 
         for (int i = 0; i < 512; ++i) {
             int idx = l * 512 + i;
             if (idx >= (int)vertices.size()) continue;
-            const auto& nodes_arr = processor.getLayers()[l].engine.getNodes();
             const auto& node = nodes_arr[i];
             
             float alpha = 0.0f; 
@@ -106,14 +101,14 @@ void VogelVisualizer::updateVertices() {
                 if (l == 2) alpha *= (0.1f + 0.9f * voice.getLayerPAmplitude(i));
             }
             
-            float shiver = 0.0f; if (l == 0) shiver = (rnd.nextFloat() - 0.5f) * morph * 0.05f;
-            float x = (node.x * cosf(rotOffset) - node.y * sinf(rotOffset)) * 0.1f * aspect + shiver;
-            float y = (node.x * sinf(rotOffset) + node.y * cosf(rotOffset)) * 0.1f + shiver;
-            vertices[idx].x = x; 
-            vertices[idx].y = y;
+            if (alpha < 0.001f) { vertices[idx].a = 0.0f; continue; }
 
-            float radiance = 1.0f + warp * 2.0f; 
-            vertices[idx].size = 12.0f * radiance * (0.3f + 0.7f * env);
+            float shiver = 0.0f; if (l == 0) shiver = (rnd.nextFloat() - 0.5f) * morph * 0.05f;
+            // Use 0.035 as base scale to keep typical gravity ranges on screen
+            vertices[idx].x = node.x * 0.035f * aspect + shiver;
+            vertices[idx].y = node.y * 0.035f + shiver;
+
+            vertices[idx].size = 14.0f * (1.0f + warp * 1.5f) * (0.4f + 0.6f * env);
             auto color = processor.getLayers()[l].layerColor;
             vertices[idx].r = color.getFloatRed(); 
             vertices[idx].g = color.getFloatGreen(); 
@@ -122,27 +117,37 @@ void VogelVisualizer::updateVertices() {
         }
     }
 }
-void VogelVisualizer::createShaders() {
-    vertexShader = "#version 120\nattribute vec2 position; attribute vec4 color; attribute float size; varying vec4 vColor; void main() { gl_Position = vec4(position, 0.0, 1.0); gl_PointSize = size; vColor = color; }";
-    fragmentShader = "#version 120\nvarying vec4 vColor; void main() { vec2 c = gl_PointCoord - vec2(0.5); float d = length(c); if (d > 0.5) discard; float glow = pow(1.0 - d * 2.0, 2.0); gl_FragColor = vec4(vColor.rgb, vColor.a * glow); }";
+bool VogelVisualizer::createShaders() {
+    vertexShader = "#version 120\n"
+                   "attribute vec2 position; attribute vec4 color; attribute float size; "
+                   "varying vec4 vColor; void main() { gl_Position = vec4(position, 0.0, 1.0); "
+                   "gl_PointSize = size; vColor = color; }";
+    fragmentShader = "#version 120\n"
+                     "varying vec4 vColor; void main() { vec2 c = gl_PointCoord - vec2(0.5); "
+                     "float d = length(c); if (d > 0.5) discard; "
+                     "float glow = pow(1.0 - d * 2.0, 2.0); gl_FragColor = vec4(vColor.rgb, vColor.a * glow); }";
     shader.reset(new juce::OpenGLShaderProgram(openGLContext));
     if (shader != nullptr) {
         shader->addVertexShader(vertexShader); 
         shader->addFragmentShader(fragmentShader); 
         if (!shader->link()) { 
             juce::Logger::writeToLog("Shader link error: " + shader->getLastError()); 
-            isReady.store(false); 
+            return false;
         }
+        return true;
     }
+    return false;
 }
 
 void VogelVisualizer::mouseDown(const juce::MouseEvent& e) {
     lastClickPos = e.position.toFloat(); 
     rippleProgress = 0.0f;
     auto center = getLocalBounds().getCentre().toFloat();
-    float dist = std::sqrt(std::pow(e.position.getX() - center.getX(), 2) + std::pow(e.position.getY() - center.getY(), 2)) / (std::min(getWidth(), getHeight()) * 0.5f);
+    float dx = e.position.getX() - center.getX();
+    float dy = e.position.getY() - center.getY();
+    float dist = std::sqrt(dx*dx + dy*dy) / (std::min(getWidth(), getHeight()) * 0.5f);
     int note = 36 + (int)((1.0f - std::clamp(dist, 0.0f, 1.0f)) * 60.0f);
-    processor.getVogelVoiceManager().noteOn(note, 0.5f, 0.8f);
+    processor.triggerVogelNote((float)note / 127.0f, 0.8f);
 }
 
 void VogelVisualizer::mouseUp(const juce::MouseEvent&) { processor.getVogelVoiceManager().noteOff(); }

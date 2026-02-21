@@ -67,7 +67,7 @@ private:
     std::atomic<bool> isReady { false };public:
     std::function<void(float, float)> onNoteTriggered;
 
-    void createShaders();
+    bool createShaders();
     void updateVertices();
     void drawGhostGeometry(int layerIndex);
     void drawModulationBeams();
