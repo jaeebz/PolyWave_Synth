@@ -19,3 +19,9 @@
 - Cleared Segfault 11 via double-buffered geometry and atomics.
 - Absolute zero-allocation audio path achieved.
 - Level 5 PluginVal Validation Passed.
+
+## Phase 11 Refinement (2026-02-20)
+- Recovered from file corruption using piecewise printf restoration.
+- Restored Karplus-Strong physical modeling characteristics for Layer P.
+- Fixed Visualizer coordinate scaling (0.03f) for better framing.
+- Re-implemented and verified Independent Layer Filters and Master Filter.

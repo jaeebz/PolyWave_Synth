@@ -11,12 +11,13 @@
 
 PolyPulseAudioProcessorEditor::PolyPulseAudioProcessorEditor(PolyPulseAudioProcessor& p)
     : AudioProcessorEditor(p), audioProcessor(p), vogelVisualizer(p), 
-      masterVolSlider(p, "master_vol"), masterFilterSlider(p, "layer0_filter"), levelSlider(p, "output_level"),
+      masterVolSlider(p, "master_vol"), masterFilterSlider(p, "master_filter"), levelSlider(p, "output_level"),
       sidesSlider(p, "target_sides"), morphSlider(p, "morph_duration"),
       speedSlider(p, "orbital_velocity"), warpSlider(p, "pulse_warp"),
       gravitySlider(p, "gravity"), noteSlider(p, "midi_note"), pitchSlider(p, "pitch"),
       decaySlider(p, "decay"), densitySlider(p, "density")
 {
+
     auto& apvts = p.getAPVTS();
     addAndMakeVisible(vogelVisualizer);
     
@@ -177,6 +178,7 @@ PolyPulseAudioProcessorEditor::PolyPulseAudioProcessorEditor(PolyPulseAudioProce
     }
     
     masterVolAttach = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, "master_vol", masterVolSlider.getSlider());
+    masterFilterAttach = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, "master_filter", masterFilterSlider.getSlider());
     
     startTimerHz(60);
 }

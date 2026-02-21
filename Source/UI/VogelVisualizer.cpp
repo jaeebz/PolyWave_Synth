@@ -43,9 +43,8 @@ void VogelVisualizer::render() {
     using namespace juce::gl;
     auto scale = openGLContext.getRenderingScale();
     glViewport(0, 0, juce::roundToInt(scale * (float)getWidth()), juce::roundToInt(scale * (float)getHeight()));
-    glClearColor(0.0f, 0.0f, 0.0f, 1.0f); glClear(GL_COLOR_BUFFER_BIT);
+    glClearColor(0.04f, 0.04f, 0.06f, 1.0f); glClear(GL_COLOR_BUFFER_BIT);
     glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE);
-    
     if (shader != nullptr && shader->getProgramID() != 0) {
         shader->use(); 
         updateVertices();
@@ -70,45 +69,38 @@ void VogelVisualizer::updateVertices() {
     if (!isReady.load()) return;
     auto& apvts = processor.getAPVTS();
     auto& voice = processor.getVogelVoiceManager();
+    float sr = (float)processor.getSampleRate();
+    if (sr <= 0.0f) sr = 44100.0f;
     float env = voice.getEnvelope();
     float aspect = (float)getHeight() / (float)getWidth();
     if (aspect <= 0.0f) aspect = 1.0f;
     juce::Random rnd;
-
     auto getVal = [&](const juce::String& pid) -> float {
         if (auto* p = apvts.getRawParameterValue(pid)) return p->load();
         return 0.0f;
     };
-
     for (int l = 0; l < 4; ++l) {
         juce::String pref = "layer" + juce::String(l) + "_";
         float activePartials = getVal(pref + "density") / 512.0f * 64.0f;
         float level = getVal(pref + "output_level");
         float warp = getVal(pref + "pulse_warp");
         float morph = getVal(pref + "morph_duration") / 5000.0f;
-
         const auto& nodes_arr = processor.getLayers()[l].engine.getNodes();
-
         for (int i = 0; i < 512; ++i) {
             int idx = l * 512 + i;
             if (idx >= (int)vertices.size()) continue;
             const auto& node = nodes_arr[i];
-            
             float alpha = 0.0f; 
             if (i < 64) {
                 float densityFade = std::clamp(activePartials - (float)i, 0.0f, 1.0f);
-                alpha = (0.1f + level * 0.9f) * densityFade * env;
+                alpha = (0.15f + level * 0.85f) * densityFade * (0.2f + 0.8f * env);
                 if (l == 2) alpha *= (0.1f + 0.9f * voice.getLayerPAmplitude(i));
             }
-            
             if (alpha < 0.001f) { vertices[idx].a = 0.0f; continue; }
-
             float shiver = 0.0f; if (l == 0) shiver = (rnd.nextFloat() - 0.5f) * morph * 0.05f;
-            // Use 0.035 as base scale to keep typical gravity ranges on screen
-            vertices[idx].x = node.x * 0.035f * aspect + shiver;
-            vertices[idx].y = node.y * 0.035f + shiver;
-
-            vertices[idx].size = 14.0f * (1.0f + warp * 1.5f) * (0.4f + 0.6f * env);
+            vertices[idx].x = node.x * 0.03f * aspect + shiver;
+            vertices[idx].y = node.y * 0.03f + shiver;
+            vertices[idx].size = 16.0f * (1.0f + warp * 1.2f) * (0.5f + 0.5f * env);
             auto color = processor.getLayers()[l].layerColor;
             vertices[idx].r = color.getFloatRed(); 
             vertices[idx].g = color.getFloatGreen(); 
@@ -138,7 +130,6 @@ bool VogelVisualizer::createShaders() {
     }
     return false;
 }
-
 void VogelVisualizer::mouseDown(const juce::MouseEvent& e) {
     lastClickPos = e.position.toFloat(); 
     rippleProgress = 0.0f;
@@ -149,7 +140,6 @@ void VogelVisualizer::mouseDown(const juce::MouseEvent& e) {
     int note = 36 + (int)((1.0f - std::clamp(dist, 0.0f, 1.0f)) * 60.0f);
     processor.triggerVogelNote((float)note / 127.0f, 0.8f);
 }
-
 void VogelVisualizer::mouseUp(const juce::MouseEvent&) { processor.getVogelVoiceManager().noteOff(); }
 void VogelVisualizer::mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) {}
 void VogelVisualizer::mouseDrag(const juce::MouseEvent&) {}
